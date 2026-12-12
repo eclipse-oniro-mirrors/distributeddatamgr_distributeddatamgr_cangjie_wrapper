@@ -302,6 +302,46 @@ class ArrayRawDataResource <: Resource {
     }
 }
 
+func validateCreateMimeType(mimeType: String): Unit {
+    if (mimeType.isEmpty() || mimeType.size > 1024) {
+        throw BusinessException(ERR_CODE_PARAMETER_ERROR,
+            "Parameter error. The length of mimeType cannot be greater than 1024 bytes.")
+    }
+}
+
+func validateCreateValueType(mimeType: String, value: PasteDataValueType): Unit {
+    match (value) {
+        case StringValue(_) =>
+            if (mimeType != MIMETYPE_TEXT_HTML && mimeType != MIMETYPE_TEXT_PLAIN &&
+                mimeType != MIMETYPE_TEXT_URI) {
+                throw BusinessException(ERR_CODE_PARAMETER_ERROR, "Parameter error. Value type does not match mimeType.")
+            }
+        case PixelMapValue(_) =>
+            if (mimeType != MIMETYPE_PIXELMAP) {
+                throw BusinessException(ERR_CODE_PARAMETER_ERROR, "Parameter error. Value type does not match mimeType.")
+            }
+        case ArrayBufferValue(_) =>
+            if (mimeType == MIMETYPE_TEXT_HTML || mimeType == MIMETYPE_TEXT_PLAIN ||
+                mimeType == MIMETYPE_TEXT_URI || mimeType == MIMETYPE_PIXELMAP ||
+                mimeType == MIMETYPE_TEXT_WANT) {
+                throw BusinessException(ERR_CODE_PARAMETER_ERROR, "Parameter error. Value type does not match mimeType.")
+            }
+        case _ => ()
+    }
+}
+
+func checkCreateResult(ret: RetDataI64): Unit {
+    if (ret.code == SUCCESS_CODE && ret.data > 0) {
+        return
+    }
+    let code = if (ret.code == SUCCESS_CODE || ret.code == ERR_CODE_INVALID_OBJECT) {
+        ERR_CODE_PARAMETER_ERROR
+    } else {
+        ret.code
+    }
+    throw BusinessException(code, getPasteboardErrorMessage(code))
+}
+
 /**
  * Creates a **PasteData** object of the specified type.
  *
@@ -316,6 +356,8 @@ class ArrayRawDataResource <: Resource {
     syscap: "SystemCapability.MiscServices.Pasteboard"
 ]
 public func createData(mimeType: String, value: PasteDataValueType): PasteData {
+    validateCreateMimeType(mimeType)
+    validateCreateValueType(mimeType, value)
     var ret = RetDataI64(SUCCESS_CODE, 0)
     unsafe {
         match (value) {
@@ -336,6 +378,7 @@ public func createData(mimeType: String, value: PasteDataValueType): PasteData {
             case _ => throw BusinessException(ERR_CODE_PARAMETER_ERROR, "Parameter error. Parameter verification failed.")
         }
     }
+    checkCreateResult(ret)
     PasteData(ret.data)
 }
 
@@ -358,6 +401,7 @@ public func createData(data: HashMap<String, PasteDataValueType>): PasteData {
     var entries = CArrPasteDataEntry(data)
     let ret = unsafe { FfiOHOSCreateMultiTypePasteData(inout entries) }
     entries.free()
+    checkCreateResult(ret)
     PasteData(ret.data)
 }
 
@@ -375,6 +419,8 @@ public func createData(data: HashMap<String, PasteDataValueType>): PasteData {
     syscap: "SystemCapability.MiscServices.Pasteboard"
 ]
 public func createRecord(mimeType: String, value: PasteDataValueType): PasteDataRecord {
+    validateCreateMimeType(mimeType)
+    validateCreateValueType(mimeType, value)
     var cRecord = CPasteDataRecord()
     var ret = RetDataI64(SUCCESS_CODE, 0)
     unsafe {
@@ -397,6 +443,10 @@ public func createRecord(mimeType: String, value: PasteDataValueType): PasteData
             case _ => throw BusinessException(ERR_CODE_PARAMETER_ERROR, "Parameter error. Parameter verification failed.")
         }
     }
+    if (ret.code != SUCCESS_CODE || ret.data <= 0) {
+        unsafe { FfiOHOSFreePasteDataRecord(inout cRecord) }
+        checkCreateResult(ret)
+    }
     let record = PasteDataRecord(ret.data, cRecord)
     unsafe { FfiOHOSFreePasteDataRecord(inout cRecord) }
     record
@@ -413,6 +463,7 @@ public func createRecord(mimeType: String, value: PasteDataValueType): PasteData
 ]
 public func getSystemPasteboard(): SystemPasteboard {
     let ret = unsafe { FfiOHOSGetSystemPasteboardV2() }
+    checkCreateResult(ret)
     SystemPasteboard(ret.data)
 }
 
@@ -598,11 +649,11 @@ public class PasteDataRecord {
     /**
      * Default type of PasteDataRecord.
      */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.MiscServices.Pasteboard"
-    ]
-    public prop mimeType: String {
+     @!APILevel[
+         since: "26.1.0",
+         syscap: "SystemCapability.MiscServices.Pasteboard"
+     ]
+     public prop mimeType: String {
         get() { pasteDataRecordImpl.mimeType }
     }
 
@@ -616,8 +667,7 @@ public class PasteDataRecord {
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.MiscServices.Pasteboard",
-        throwexception: true
+        syscap: "SystemCapability.MiscServices.Pasteboard"
     ]
     public func addEntry(mimeType: String, value: PasteDataValueType): Unit {
         var entry = CPasteDataEntry(mimeType, value)
@@ -659,8 +709,7 @@ public class PasteDataRecord {
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.MiscServices.Pasteboard",
-        throwexception: true
+        syscap: "SystemCapability.MiscServices.Pasteboard"
     ]
     public func getData(mimeType: String, callback: AsyncCallback<PasteDataValueType>): Unit {
         spawn {
@@ -865,6 +914,7 @@ public class PasteData {
     ]
     public func getPrimaryPixelMap(): PixelMap {
         let ret = unsafe { FfiOHOSPasteDataGetPrimaryPixelMap(getID()) }
+        checkCreateResult(ret)
         PixelMap(ret.data)
     }
 
