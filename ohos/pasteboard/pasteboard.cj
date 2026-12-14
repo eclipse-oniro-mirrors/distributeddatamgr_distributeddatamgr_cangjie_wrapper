@@ -303,7 +303,10 @@ class ArrayRawDataResource <: Resource {
 }
 
 func validateCreateMimeType(mimeType: String): Unit {
-    if (mimeType.isEmpty() || mimeType.size > 1024) {
+    if (mimeType.isEmpty()) {
+        throw BusinessException(ERR_CODE_PARAMETER_ERROR, "Parameter error. The value of mimeType cannot be empty.")
+    }
+    if (mimeType.size > 1024) {
         throw BusinessException(ERR_CODE_PARAMETER_ERROR,
             "Parameter error. The length of mimeType cannot be greater than 1024 bytes.")
     }
@@ -649,11 +652,11 @@ public class PasteDataRecord {
     /**
      * Default type of PasteDataRecord.
      */
-     @!APILevel[
-         since: "26.1.0",
-         syscap: "SystemCapability.MiscServices.Pasteboard"
-     ]
-     public prop mimeType: String {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.MiscServices.Pasteboard"
+    ]
+    public prop mimeType: String {
         get() { pasteDataRecordImpl.mimeType }
     }
 
