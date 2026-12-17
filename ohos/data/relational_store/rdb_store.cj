@@ -50,13 +50,10 @@ public class RdbStore <: RemoteDataLite {
     /**
      * Set RdbStore version. The version number must be an integer greater than 0.
      * Obtains the RdbStore version.
-     * If the RdbStore is read-only, reading or setting the version fails with error code 14800030.
      *
      * @throws { BusinessException } 801 - Capability not supported.
-     * @throws { BusinessException } 14800000 - Inner error. This error code is reported if an
-     * internal error is thrown while obtaining or setting the RDB store version.
-     * Possible causes: The SQL statement fails to be executed; the internal state of the RDB
-     * store is abnormal; an API is used incorrectly; a system error (such as a null pointer,
+     * @throws { BusinessException } 14800000 - Inner error. Possible causes: 1. The SQL statement fails to be executed;
+     * 2. The internal state is abnormal; 3. There is an API that is incorrectly used; 4. A system error (such as a null pointer,
      * insufficient memory, unexpected restart of the data service, I/O error,
      * IPC exception) occurs.
      * @throws { BusinessException } 14800014 - The target instance is already closed.
@@ -70,7 +67,6 @@ public class RdbStore <: RemoteDataLite {
      * @throws { BusinessException } 14800028 - SQLite: Some kind of disk I/O error occurred.
      * @throws { BusinessException } 14800029 - SQLite: The database is full.
      * @throws { BusinessException } 14800030 - SQLite: Unable to open the database file.
-     * @syscap SystemCapability.DistributedDataManager.RelationalStore.Core
      */
     @!APILevel[
         since: "26.1.0",
