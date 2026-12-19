@@ -269,9 +269,9 @@ public class RdbStore {
      *
      * @throws { BusinessException } 801 - Capability not supported.
      * @throws { BusinessException } 14800000 - Inner error. Possible causes: 1. The SQL statement fails to be executed;
-     * 2. The internal state is abnormal; 3. There is an API that is incorrectly used; 4. A system error (such as a null pointer,
-     * insufficient memory, unexpected restart of the data service, I/O error,
-     * IPC exception) occurs.
+     * 2. The internal state is abnormal; 3. There is an API that is incorrectly used; 4. A system error,
+     * such as null pointer, insufficient memory, unexpected restart of the data service, I/O error, IPC exception,
+     * and JS engine exception, occurs.
      * @throws { BusinessException } 14800014 - The target instance is already closed.
      * @throws { BusinessException } 14800015 - The database does not respond.
      * @throws { BusinessException } 14800021 - SQLite: Generic error.
